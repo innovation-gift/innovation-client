@@ -10,7 +10,8 @@ import {
   resolveCookieName,
   resolveDatabaseUrl,
 } from "./persist";
-import { loadRules } from "./rules";
+import { readBuild } from "./build";
+import { defaultPluginPack, loadRules } from "./rules";
 
 const root = resolve(process.env.INNOVATION_ROOT ?? "../innovation");
 // Friends can only reach the table through an address the host chose to publish.
@@ -88,11 +89,17 @@ for (const id of [...Object.keys(catalog.cards), ...Object.keys(catalog.special)
   assets.set(`/art/${id}.webp`, join(root, "objects/art", key, `${id}.webp`));
 }
 
+const build = readBuild(
+  root,
+  defaultPluginPack(root),
+  resolve(process.env.INNOBOT_DIR?.trim() ?? join(root, "../innobot")),
+  !!externalEngine,
+);
 const server = Bun.serve({
   hostname: process.env.HOST ?? "127.0.0.1",
   port: Number(process.env.PORT ?? 4173),
   maxRequestBodySize: 16384,
-  fetch: app({ games, catalogJson, assets, cookie, published, botMode: bot.info.mode }),
+  fetch: app({ build, games, catalogJson, assets, cookie, published, botMode: bot.info.mode }),
 });
 console.log(`Innovation is ready at ${server.url}`);
 if (published) console.log(`Invite links use ${published.origin}`);

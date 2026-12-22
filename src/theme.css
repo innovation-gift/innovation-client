@@ -694,7 +694,7 @@ body:has(dialog[open]) {
 @media (max-width: 760px) and (orientation: portrait) {
   .menu {
     align-items: flex-end;
-    min-height: max(100svh, 690px);
+    min-height: max(100svh, 650px);
   }
   .scene {
     left: 0;
@@ -941,5 +941,77 @@ body:has(dialog[open]) {
   }
   .toolbar .turn {
     font-size: 13px;
+  }
+}
+
+.build-tag {
+  position: absolute;
+  left: 5%;
+  bottom: 5%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  color: #ebd8b8;
+  font:
+    12px ui-monospace,
+    monospace;
+  text-shadow: 0 1px 4px #070914;
+}
+.menu > .build-tag svg {
+  width: 15px;
+  color: var(--gold);
+}
+.build-tag:hover {
+  color: white;
+}
+.build-list {
+  margin: 0;
+  font-size: 14px;
+}
+.build-list > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.build-list > div:last-child {
+  border: none;
+}
+.build-list dd {
+  margin: 0;
+  font:
+    13px ui-monospace,
+    monospace;
+  color: var(--gold);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .menu .title-block {
+    padding-bottom: max(112px, 13svh, calc(100px + env(safe-area-inset-bottom)));
+  }
+  [data-theme="christmas"] .menu .title-block {
+    padding-bottom: max(60px, 8svh, calc(48px + env(safe-area-inset-bottom)));
+  }
+  .build-tag {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(10px, env(safe-area-inset-bottom));
+    white-space: nowrap;
+  }
+  .menu .scenes {
+    bottom: max(50px, calc(40px + env(safe-area-inset-bottom)));
+  }
+}
+@media (max-height: 740px) and (orientation: landscape) {
+  .menu .title-block {
+    padding-bottom: 64px;
+  }
+  .build-tag {
+    bottom: 18px;
   }
 }

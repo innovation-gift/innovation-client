@@ -1,6 +1,8 @@
+import type { BuildInfo } from "../src/build";
 import { type matches, Problem } from "./matches";
 
 type Options = {
+  build?: BuildInfo;
   games: ReturnType<typeof matches>;
   catalogJson: string;
   /** Served paths mapped to files on disk. */
@@ -39,7 +41,7 @@ const manifestJson = JSON.stringify({
   ],
 });
 
-export function app({ games, catalogJson, assets, cookie, published, botMode }: Options) {
+export function app({ games, catalogJson, assets, cookie, published, botMode, build }: Options) {
   // Requests must name this machine or the published address, which blocks DNS rebinding.
   const hosts = new Set(["localhost", "127.0.0.1", ...(published ? [published.hostname] : [])]);
   const secure = published?.protocol === "https:" ? "; Secure" : "";
@@ -54,6 +56,11 @@ export function app({ games, catalogJson, assets, cookie, published, botMode }: 
       });
     }
     if (!hosts.has(hostname)) return new Response(null, { status: 403 });
+    if (build && pathname === "/api/build" && (req.method === "GET" || req.method === "HEAD")) {
+      return new Response(req.method === "HEAD" ? null : JSON.stringify(build), {
+        headers: { ...headers, "Content-Type": "application/json" },
+      });
+    }
     if (pathname === "/manifest.webmanifest" && (req.method === "GET" || req.method === "HEAD")) {
       return new Response(req.method === "HEAD" ? null : manifestJson, {
         status: 200,
