@@ -77,14 +77,16 @@ test("living main screen assets, ambient toggle, and reduced motion", async ({ p
   expect(running.length).toBeGreaterThan(0);
   expect(running.every((state) => state === "running")).toBe(true);
 
-  await page.screenshot({ path: ".data/menu-classic-desktop.png", fullPage: true });
-  await page.getByRole("button", { name: "Christmas" }).click();
-  await expect(page.locator('[data-theme="christmas"]')).toBeVisible();
+  await expect(page.getByRole("button", { name: "Christmas", pressed: true })).toBeVisible();
+  await expect(page.locator(".xmas-scene")).toBeVisible();
   await page.waitForTimeout(420);
   await page.screenshot({ path: ".data/menu-christmas-desktop.png", fullPage: true });
   await page.getByRole("button", { name: "Classic" }).click();
   await expect(page.locator('[data-theme="classic"]')).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".wonder-scene")).toBeVisible();
   await page.waitForTimeout(420);
+  await page.screenshot({ path: ".data/menu-classic-desktop.png", fullPage: true });
 
   const toggle = page.getByRole("button", { name: "Ambient motion" });
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
@@ -137,7 +139,6 @@ test("layered Christmas scene responds to time of day, parallax, pause, and redu
   }
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.addInitScript(() => localStorage.setItem("theme", "christmas"));
 
   await page.goto("/?sky=22:30");
   await expect(page.locator(".xmas-scene")).toHaveAttribute("data-sky-phase", "night");

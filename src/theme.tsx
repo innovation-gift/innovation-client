@@ -30,23 +30,19 @@ export function withViewTransition(update: () => void) {
   }
 }
 
+function readTheme(): Theme {
+  return localStorage.getItem("theme") === "classic" ? "classic" : "christmas";
+}
+
 export function GameTheme({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() =>
-    localStorage.getItem("theme") === "christmas" ? "christmas" : "classic",
-  );
+  const [theme, setTheme] = useState(readTheme);
   const [ambient, setAmbient] = useState<boolean>(() => localStorage.getItem("motion") !== "paused");
   useLayoutEffect(() => setMusicTheme(theme), [theme]);
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
       if (event.storageArea && event.storageArea !== localStorage) return;
-      if (event.key === null) {
-        setTheme("classic");
-        setAmbient(true);
-      } else if (event.key === "theme") {
-        setTheme(event.newValue === "christmas" ? "christmas" : "classic");
-      } else if (event.key === "motion") {
-        setAmbient(event.newValue !== "paused");
-      }
+      if (event.key === null || event.key === "theme") setTheme(readTheme());
+      if (event.key === null || event.key === "motion") setAmbient(event.newValue !== "paused");
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);

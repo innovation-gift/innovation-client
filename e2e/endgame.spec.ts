@@ -152,6 +152,9 @@ test("winner endgame screen animates, respects pause and reduced motion, themes,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.route("**/api/game", (route) => route.fulfill({ json: finishedWinGame() }));
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("theme")) localStorage.setItem("theme", "classic");
+  });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#play");
 
