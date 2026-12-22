@@ -154,3 +154,14 @@ Set `PORT=4174` when targeting a separate instance. The integration suite verifi
 The original client and server source code in this repository is licensed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE) for full terms.
 
 **Unofficial Fan Project Disclaimer:** _Innovation_ and _Innovation Ultimate_ are designed by Carl Chudyk and published by Asmadi Games. This project is an independent, unofficial, non-commercial fan project and has no affiliation with, sponsorship by, or endorsement from Asmadi Games, Carl Chudyk, Board Game Arena (BGA), or any other rights holder. This repository distributes original client/server code, repo-owned theme scenes, and illustrative UI screenshots — no game rules engine, card database, or external asset bundle is distributed here, and this license grants no rights to any third-party intellectual property or trademarks.
+
+## Build details
+
+Select **Build** on the main menu to compare the JavaScript loaded in this tab
+with the deployed client, engine, plugins and bundled services. The same
+deployment data is available from `GET /api/build` without a session.
+
+`bun run --silent build:tag` prints the checkout version and short Git SHA.
+`bun run build` embeds the tag and writes `dist/build-tag.txt`. Tracked edits
+add `-dirty`. Missing Git metadata yields `unknown`. Rebuild the engine and
+plugin pack before packaging so their artifact tags are current.

@@ -20,6 +20,7 @@ import { type Channel, cue, setVolume, volume } from "./sound";
 import { type Game, specials, promptName } from "./model";
 import { MotionToggle, Particles, ThemePicker, useTheme } from "./theme";
 import { ChristmasScene } from "./christmas-scene";
+import { type BuildInfo, isBuildTag } from "./build";
 import { WonderScene } from "./wonder-scene";
 
 export function Modal({
@@ -60,6 +61,74 @@ export function Modal({
       <div className="dialog-body">{children}</div>
       {footer}
     </dialog>
+  );
+}
+
+declare const __CLIENT_BUILD__: string;
+const loadedBuild = typeof __CLIENT_BUILD__ === "string" ? __CLIENT_BUILD__ : "unknown";
+
+function BuildDetails({ close }: { close: () => void }) {
+  const [build, setBuild] = useState<BuildInfo | null>();
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/build", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw Error();
+        const data = await response.json();
+        if (
+          !data ||
+          ![data.client, data.engine, data.plugins].every((tag) => typeof tag === "string") ||
+          [data.innobot, data.online].some((tag) => tag !== undefined && typeof tag !== "string")
+        ) {
+          throw Error();
+        }
+        setBuild(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setBuild(null);
+      });
+    return () => controller.abort();
+  }, []);
+  const mismatch = build && isBuildTag(build.client) && build.client !== loadedBuild;
+  const rows = [
+    ["This tab", loadedBuild],
+    ["Deployed client", build?.client],
+    ["Engine", build?.engine],
+    ["Plugins", build?.plugins],
+    ["Innobot", build?.innobot],
+    ["Online", build?.online],
+  ];
+  return (
+    <Modal title="Build details" close={close}>
+      <dl className="build-list">
+        {rows.map(
+          ([label, tag]) =>
+            tag && (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{tag}</dd>
+              </div>
+            ),
+        )}
+      </dl>
+      <div role="status">
+        {build === undefined && <p>Checking the deployment…</p>}
+        {build === null && <p>Deployment details are unavailable.</p>}
+        {mismatch && <p>This tab is running a different build. Reload to get the deployed client.</p>}
+      </div>
+    </Modal>
+  );
+}
+
+function BuildTag() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button className="build-tag" type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        Build {loadedBuild.replace("+", " · ")} <ChevronRight aria-hidden="true" />
+      </button>
+      {open && <BuildDetails close={() => setOpen(false)} />}
+    </>
   );
 }
 
@@ -404,6 +473,7 @@ export function Menu({ game, start, resume, guide, library, busy }: MenuProps) {
           </button>
         </div>
       )}
+      <BuildTag />
     </main>
   );
 }
