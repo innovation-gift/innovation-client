@@ -54,7 +54,7 @@ if (adminToken && adminToken.length < 16) throw Error("ADMIN_TOKEN must be at le
 const bot = await loadBotChooser({ root });
 console.log(
   bot.info.mode === "neural"
-    ? `Neural bot enabled (base=${bot.info.baseLabel ?? (bot.info.baseModel ? "custom" : "none")}, ultimate=${bot.info.ultimateLabel ?? (bot.info.ultimateModel ? "custom" : "none")}, noopProbe=${bot.info.noopProbeActive ? "on" : "off"})`
+    ? `Neural bot enabled (base=${bot.info.baseLabel ?? (bot.info.baseModel ? "custom" : "none")}, ultimate=${bot.info.ultimateLabel ?? (bot.info.ultimateModel ? "custom" : "none")}, base2p=${bot.info.base2pLabel ?? "none"}, ultimate2p=${bot.info.ultimate2pLabel ?? "none"}, noopProbe=${bot.info.noopProbeActive ? "on" : "off"})`
     : `Heuristic bot active (${bot.info.reason ?? "default"})`,
 );
 const games = matches(engineUrl, join(data, "sessions.sqlite"), catalog, {
@@ -99,7 +99,24 @@ const server = Bun.serve({
   hostname: process.env.HOST ?? "127.0.0.1",
   port: Number(process.env.PORT ?? 4173),
   maxRequestBodySize: 16384,
-  fetch: app({ build, games, catalogJson, assets, cookie, published, botMode: bot.info.mode }),
+  fetch: app({
+    build,
+    games,
+    catalogJson,
+    assets,
+    cookie,
+    published,
+    botMode: bot.info.mode,
+    botModels:
+      bot.info.mode === "neural"
+        ? {
+            base: bot.info.baseLabel ?? null,
+            ultimate: bot.info.ultimateLabel ?? null,
+            base2p: bot.info.base2pLabel ?? null,
+            ultimate2p: bot.info.ultimate2pLabel ?? null,
+          }
+        : undefined,
+  }),
 });
 console.log(`Innovation is ready at ${server.url}`);
 if (published) console.log(`Invite links use ${published.origin}`);

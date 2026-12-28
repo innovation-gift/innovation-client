@@ -10,12 +10,20 @@ import {
   promptName,
   defaultTarget,
   ruleLimits,
+  type BotGeneration,
   type Extension,
   type Game,
   type GameRules,
 } from "./model";
 import { Modal } from "./ui";
 import "./setup.css";
+
+const botOptions: readonly { id: BotGeneration; label: string; detail: string }[] = [
+  { id: "auto", label: "Auto", detail: "v5 neural bot in 2-player games, v4 in 3–4 players." },
+  { id: "v5", label: "v5", detail: "Latest 1v1 neural generation with tactical dogma awareness." },
+  { id: "v4", label: "v4", detail: "Previous neural generation trained across 2–4 players." },
+  { id: "heuristic", label: "Classic", detail: "Fast rule-based bot without neural inference." },
+];
 
 const themes: Record<Extension, { art: string; text: string }> = {
   unseen: { art: "unseen-mystery", text: "Hide secrets in your Safe and claim them as achievements." },
@@ -40,6 +48,7 @@ export function NewGame({
     name: string,
     rules: GameRules,
     autoplay: boolean,
+    bot: BotGeneration,
   ) => void;
   close: () => void;
 }) {
@@ -48,6 +57,7 @@ export function NewGame({
   // Unset rules follow the ruleset, so the achievement target tracks the player count until changed.
   const [target, setTarget] = useState(game?.rules?.achievements);
   const [maxAge, setMaxAge] = useState(game?.rules?.maxAge);
+  const [bot, setBot] = useState<BotGeneration>(game?.bot ?? "auto");
   const rules: GameRules = {
     ...(target !== undefined ? { achievements: target } : {}),
     ...(maxAge !== undefined ? { maxAge } : {}),
@@ -85,7 +95,7 @@ export function NewGame({
             disabled={busy || (friends > 0 && !name.trim())}
             onClick={() => {
               if (friends) rememberName(name);
-              start(enabled, players, friends, name.trim(), rules, watch);
+              start(enabled, players, friends, name.trim(), rules, watch, bots > 0 ? bot : "auto");
             }}
           >
             {saved ? <RotateCcw /> : <Play fill="currentColor" />}
@@ -168,6 +178,12 @@ export function NewGame({
                 </p>
               </>
             )}
+            {bots > 0 && <BotPicker value={bot} busy={busy} onChange={setBot} />}
+          </div>
+        )}
+        {maxPlayers <= 2 && bots > 0 && (
+          <div className="roster">
+            <BotPicker value={bot} busy={busy} onChange={setBot} />
           </div>
         )}
         <div className="base-line" data-set="base">
@@ -252,6 +268,52 @@ export function NewGame({
         )}
       </div>
     </Modal>
+  );
+}
+
+/** Radio group for choosing which bot generation plays automated seats. */
+function BotPicker({
+  value,
+  busy,
+  onChange,
+}: {
+  value: BotGeneration;
+  busy: boolean;
+  onChange: (value: BotGeneration) => void;
+}) {
+  const active = botOptions.find((opt) => opt.id === value) ?? botOptions[0];
+  return (
+    <div className="bot-setting">
+      <div className="player-count bot-row">
+        <strong id="bot-generation-label">Bot</strong>
+        <fieldset
+          className="bot-picker"
+          aria-labelledby="bot-generation-label"
+          aria-describedby="bot-generation-hint"
+          disabled={busy}
+        >
+          <legend className="visually-hidden">Bot generation</legend>
+          {botOptions.map((opt) => (
+            <label key={opt.id} className="bot-option" htmlFor={`bot-gen-${opt.id}`}>
+              <input
+                id={`bot-gen-${opt.id}`}
+                type="radio"
+                name="bot-generation"
+                value={opt.id}
+                className="visually-hidden"
+                checked={value === opt.id}
+                disabled={busy}
+                onChange={() => onChange(opt.id)}
+              />
+              <span>{opt.label}</span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
+      <p id="bot-generation-hint" className="invite-note">
+        {active.detail}
+      </p>
+    </div>
   );
 }
 

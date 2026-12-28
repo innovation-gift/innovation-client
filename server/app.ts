@@ -12,6 +12,13 @@ type Options = {
   published?: URL | null;
   /** Active bot runtime mode reported on /healthz. */
   botMode?: "neural" | "heuristic";
+  /** Loaded neural model labels reported on /healthz when present. */
+  botModels?: {
+    base?: string | null;
+    ultimate?: string | null;
+    base2p?: string | null;
+    ultimate2p?: string | null;
+  };
 };
 const headers = {
   "Cache-Control": "no-store",
@@ -41,12 +48,23 @@ const manifestJson = JSON.stringify({
   ],
 });
 
-export function app({ games, catalogJson, assets, cookie, published, botMode, build }: Options) {
+export function app({
+  games,
+  catalogJson,
+  assets,
+  cookie,
+  published,
+  botMode,
+  botModels,
+  build,
+}: Options) {
   // Requests must name this machine or the published address, which blocks DNS rebinding.
   const hosts = new Set(["localhost", "127.0.0.1", ...(published ? [published.hostname] : [])]);
   const secure = published?.protocol === "https:" ? "; Secure" : "";
   const sameSite = published?.protocol === "https:" ? "Lax" : "Strict";
-  const healthBody = botMode ? JSON.stringify({ ok: true, bot: botMode }) : '{"ok":true}';
+  const healthBody = botMode
+    ? JSON.stringify({ ok: true, bot: botMode, ...(botModels ? { models: botModels } : {}) })
+    : '{"ok":true}';
   return async function fetch(req: Request, server: { timeout(req: Request, seconds: number): void }) {
     const { pathname, origin, hostname } = new URL(req.url);
     if (pathname === "/healthz" && (req.method === "GET" || req.method === "HEAD")) {
@@ -131,7 +149,7 @@ export function app({ games, catalogJson, assets, cookie, published, botMode, bu
           typeof body !== "object" ||
           Array.isArray(body) ||
           Object.keys(body).some(
-            (k) => !["extensions", "players", "friends", "name", "rules", "autoplay"].includes(k),
+            (k) => !["extensions", "players", "friends", "name", "rules", "autoplay", "bot"].includes(k),
           )
         )
           throw new Problem("Invalid game options.", 400);
@@ -144,6 +162,7 @@ export function app({ games, catalogJson, assets, cookie, published, botMode, bu
             body.name,
             body.rules,
             body.autoplay,
+            body.bot,
           ),
         );
       }

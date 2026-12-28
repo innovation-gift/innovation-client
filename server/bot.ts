@@ -1,11 +1,20 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { type Action, board, type Catalog, icons, opponents, type Snapshot } from "../src/model";
+import {
+  type Action,
+  type BotGeneration,
+  board,
+  type Catalog,
+  icons,
+  opponents,
+  type Snapshot,
+} from "../src/model";
 
 export interface BotChooseContext {
   extensions?: readonly string[];
   matchId?: string;
+  generation?: BotGeneration;
 }
 
 export interface BotChoiceResult {
@@ -25,6 +34,10 @@ export interface BotRuntimeInfo {
   ultimateModel: string | null;
   baseLabel?: string | null;
   ultimateLabel?: string | null;
+  base2pModel?: string | null;
+  ultimate2pModel?: string | null;
+  base2pLabel?: string | null;
+  ultimate2pLabel?: string | null;
   noopProbeActive?: boolean;
   reason?: string;
 }
@@ -42,11 +55,15 @@ interface InnobotAdapterLike {
     ultimate: string | null;
     baseLabel?: string | null;
     ultimateLabel?: string | null;
+    base2p?: string | null;
+    ultimate2p?: string | null;
+    base2pLabel?: string | null;
+    ultimate2pLabel?: string | null;
   };
   readonly noopProbeActive?: boolean;
   choose(
     snapshot: { view: unknown; legalActions: readonly unknown[] },
-    opts?: { extensions?: readonly string[]; matchId?: string },
+    opts?: { extensions?: readonly string[]; matchId?: string; generation?: "auto" | "v5" | "v4" },
   ): Promise<{ index: number; selected?: string[]; model: string }>;
   clearMatch(matchId: string): void;
   close(): Promise<void>;
@@ -164,13 +181,20 @@ export async function loadBotChooser(options?: {
     let fallbackLogged = false;
     return {
       choose: async (snapshot, catalog, context) => {
+        if (context?.generation === "heuristic") {
+          return choose(snapshot, catalog);
+        }
         try {
           const res = await adapter.choose(
             {
               view: snapshot.view,
               legalActions: snapshot.legalActions as readonly unknown[],
             },
-            context,
+            {
+              extensions: context?.extensions,
+              matchId: context?.matchId,
+              generation: context?.generation ?? "auto",
+            },
           );
           return { index: res.index, selected: res.selected };
         } catch (err) {
@@ -192,6 +216,10 @@ export async function loadBotChooser(options?: {
         ultimateModel: adapter.models.ultimate,
         baseLabel: adapter.models.baseLabel ?? null,
         ultimateLabel: adapter.models.ultimateLabel ?? null,
+        base2pModel: adapter.models.base2p ?? null,
+        ultimate2pModel: adapter.models.ultimate2p ?? null,
+        base2pLabel: adapter.models.base2pLabel ?? null,
+        ultimate2pLabel: adapter.models.ultimate2pLabel ?? null,
         noopProbeActive: Boolean(adapter.noopProbeActive),
       },
     };
