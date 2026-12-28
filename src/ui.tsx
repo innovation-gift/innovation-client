@@ -20,6 +20,7 @@ import { type Channel, cue, setVolume, volume } from "./sound";
 import { type Game, specials, promptName } from "./model";
 import { MotionToggle, Particles, ThemePicker, useTheme } from "./theme";
 import { ChristmasScene } from "./christmas-scene";
+import { offline } from "./local-play";
 import { type BuildInfo, isBuildTag } from "./build";
 import { WonderScene } from "./wonder-scene";
 
@@ -71,7 +72,7 @@ function BuildDetails({ close }: { close: () => void }) {
   const [build, setBuild] = useState<BuildInfo | null>();
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/build", { cache: "no-store", signal: controller.signal })
+    fetch(offline ? "/build.json" : "/api/build", { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw Error();
         const data = await response.json();
@@ -92,7 +93,7 @@ function BuildDetails({ close }: { close: () => void }) {
   const mismatch = build && isBuildTag(build.client) && build.client !== loadedBuild;
   const rows = [
     ["This tab", loadedBuild],
-    ["Deployed client", build?.client],
+    [offline ? "Installed client" : "Deployed client", build?.client],
     ["Engine", build?.engine],
     ["Plugins", build?.plugins],
     ["Innobot", build?.innobot],
@@ -406,7 +407,7 @@ export function Menu({ game, start, resume, guide, library, busy }: MenuProps) {
         <h1>Innovation</h1>
         <div className="edition">
           <i />
-          Ultimate
+          {offline ? "Offline" : "Ultimate"}
           <i />
         </div>
         <nav aria-label="Main menu">

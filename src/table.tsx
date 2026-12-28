@@ -1,3 +1,4 @@
+import { offline } from "./local-play";
 import {
   BookOpen,
   FastForward,
@@ -1896,7 +1897,7 @@ export function Table({
               <UserPlus />
             </button>
           )}
-          {!spectator && !replay && !autopilot && (
+          {!offline && !spectator && !replay && !autopilot && (
             <TurnAlertToggle
               alertsOn={turnAlerts.alertsOn}
               permission={turnAlerts.permission}

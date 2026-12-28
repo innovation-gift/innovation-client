@@ -1,3 +1,4 @@
+import { offline } from "./local-play";
 import { request } from "./api";
 import type { Entry } from "./log";
 import type { Game } from "./model";
@@ -72,6 +73,7 @@ export function notificationsSupported(): boolean {
 
 export function pushSupported(): boolean {
   return (
+    !offline &&
     notificationsSupported() &&
     Boolean(window.isSecureContext) &&
     "serviceWorker" in navigator &&

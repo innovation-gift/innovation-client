@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@innovation/engine": ["../../innovation/packages/engine/dist/index.d.ts"],
+      "@innovation/plugins": ["../../innovation-plugins/dist/src/index.d.ts"]
+    }
+  },
+  "include": ["./*.ts"]
+}

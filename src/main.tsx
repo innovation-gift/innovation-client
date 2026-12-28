@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { offline } from "./local-play";
 import { Cards, Library } from "./cards";
 import {
   type BotGeneration,
@@ -82,8 +83,8 @@ function App() {
   const [error, fail] = useState("");
   const [screen, navigate] = useState<"library" | "guide" | "new" | null>(null);
   const [table, play] = useState(location.hash === "#play");
-  const [invite, setInvite] = useState(inviteFromLink);
-  const [spectate, setSpectate] = useState(watchFromLink);
+  const [invite, setInvite] = useState(offline ? null : inviteFromLink);
+  const [spectate, setSpectate] = useState(offline ? null : watchFromLink);
   const [joinError, setJoinError] = useState("");
   // Changes announced by the server, applied once no move of ours is in flight.
   const [stale, mark] = useState(0);
@@ -113,9 +114,9 @@ function App() {
   useEffect(() => {
     void refresh();
     const onHash = () => {
-      const token = inviteFromLink();
+      const token = !offline && inviteFromLink();
       if (token) setInvite(token);
-      const watching = watchFromLink();
+      const watching = !offline && watchFromLink();
       if (watching) setSpectate(watching);
       play(location.hash === "#play");
       navigate(null);
@@ -162,7 +163,7 @@ function App() {
     !!game && (!!game.spectator || social(game) || game.players?.[game.view.viewer]?.kind === "bot");
   const matchId = game?.view.matchId;
   useEffect(() => {
-    if (!matchId || !live) return;
+    if (offline || !matchId || !live) return;
     const source = new EventSource("/api/events");
     // Reconnecting may have missed a change, so check the table then too.
     source.onopen = () => mark((n) => n + 1);
@@ -474,7 +475,7 @@ document.addEventListener(
   true,
 );
 /** The admin dashboard lives at #admin, apart from this browser's own table. */
-const isAdmin = () => location.hash.startsWith("#admin");
+const isAdmin = () => !offline && location.hash.startsWith("#admin");
 function Root() {
   const [admin, setAdmin] = useState(isAdmin);
   useEffect(() => {
