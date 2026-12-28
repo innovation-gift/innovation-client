@@ -2,6 +2,7 @@
 """Run once on the Mac. Only the static game files are served to Android."""
 import functools
 import http.server
+import json
 import mimetypes
 import os
 from pathlib import Path
@@ -11,7 +12,7 @@ import subprocess
 import sys
 import threading
 import zipfile
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 
 HERE = Path(__file__).resolve().parent
@@ -45,6 +46,13 @@ class GameFiles(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path.lstrip("/") or "index.html"
+        if path == self.server.ready_path and self.headers.get("Host") == f"127.0.0.1:{PORT}":
+            self.send_response(204)
+            self.end_headers()
+            if not self.server.installed.is_set():
+                self.server.installed.set()
+                print("Verified the installed version. Open the existing icon, or install from Chrome on first use.")
+            return
         if self.headers.get("Host") != f"127.0.0.1:{PORT}" or path not in self.files:
             self.send_error(404)
             return
@@ -75,19 +83,26 @@ def install():
     files = read_assets()
     if not {"index.html", "sw.js", "game.js", "v5-base.onnx"} <= files.keys():
         raise SystemExit("Keep this installer next to Innovation-Offline.zip or its extracted site folder.")
+    version = quote(json.loads(files["build.json"])["client"], safe="")
     handler = functools.partial(GameFiles, files=files)
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        server.ready_path = "__installed/" + version
+        server.installed = threading.Event()
         threading.Thread(target=server.serve_forever, daemon=True).start()
         route = f"tcp:{PORT}"
         subprocess.run(target + ["reverse", "--no-rebind", route, f"tcp:{server.server_port}"], check=True)
         try:
             print(f"Opening Innovation Offline on {model}. Keep this window open.")
             subprocess.run(target + ["shell", "am", "start", "-a", "android.intent.action.VIEW",
-                                     "-d", URL, "com.android.chrome"], check=True)
-            print("1. Wait until the game menu appears on the phone.")
-            print("2. In Chrome, select ⋮ → Add to Home screen → Install. Accept the home-screen icon if offered.")
-            print("3. Open the icon once. When the game menu appears, the Mac can disconnect.")
-            input("Press Return here to stop the installer. ")
+                                     "-d", URL + "?install=" + version, "com.android.chrome"], check=True)
+            print("Keep this window open until the installed version is verified here.")
+            print("An old menu can appear during the update. If needed, reload the installer tab in Chrome.")
+            print("First install only: Chrome ⋮ → Add to Home screen → Install.")
+            while True:
+                input("Press Return after verification to disconnect. ")
+                if server.installed.is_set():
+                    break
+                print("Still waiting for the new version. Use Ctrl+C to cancel.")
         finally:
             subprocess.run(target + ["reverse", "--remove", route], check=False)
             server.shutdown()

@@ -26,7 +26,19 @@ test("install once, relaunch offline, resume, play every bot and replay", async 
   await button("Start game").click();
   const openers = page.locator(".opener");
   await expect(openers).toHaveCount(2);
-  await expect(page.locator(".turn-alert-toggle")).toHaveCount(0);
+  const bell = page.locator(".turn-alert-toggle");
+  await expect(bell).toBeVisible();
+  await expect(bell).toHaveAttribute("aria-label", "Enable background turn alerts");
+  const manifest = await page.evaluate(() => fetch("/manifest.webmanifest").then((r) => r.json()));
+  for (const size of ["192x192", "512x512"])
+    expect(manifest.icons).toContainEqual(expect.objectContaining({ sizes: size, purpose: "maskable" }));
+  await context.grantPermissions(["notifications"]);
+  await page.reload();
+  await expect(bell).toHaveAttribute("data-alerts", "desktop");
+  await bell.click();
+  await expect(bell).toHaveAttribute("data-alerts", "off");
+  await bell.click();
+  await expect(bell).toHaveAttribute("data-alerts", "desktop");
   const cards = await openers.allInnerTexts();
   await page.reload();
   await expect(openers).toHaveCount(2);

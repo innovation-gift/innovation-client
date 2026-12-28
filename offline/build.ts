@@ -82,7 +82,12 @@ const icons = [];
 for (const size of [192, 512]) {
   const name = `icon-${size}.png`;
   await sharp(`${dir}/art/wonder.webp`).resize(size, size).png().toFile(`${dir}/${name}`);
-  icons.push({ src: `/${name}`, sizes: `${size}x${size}`, type: "image/png", purpose: "any" });
+  const properties = { sizes: `${size}x${size}`, type: "image/png" };
+  icons.push({ ...properties, src: `/${name}`, purpose: "any" });
+  // This artwork is opaque and the pagoda sits inside the central safe zone.
+  const maskable = `icon-maskable-${size}.png`;
+  await copy(`${dir}/${name}`, maskable);
+  icons.push({ ...properties, src: `/${maskable}`, purpose: "maskable" });
 }
 await Bun.write(
   `${dir}/manifest.webmanifest`,

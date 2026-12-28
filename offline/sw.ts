@@ -10,6 +10,23 @@ async function progress(message: object) {
     client.postMessage(message);
 }
 
+sw.addEventListener("message", (e) => {
+  const client = e.data?.installed;
+  if (typeof client !== "string" || sw.location.hostname !== "127.0.0.1") return;
+  e.waitUntil(
+    (async () => {
+      const build = await (await caches.open(CACHE)).match("/build.json");
+      if (build && (await build.json()).client === client)
+        await fetch(`/__installed/${encodeURIComponent(client)}`, { cache: "no-store" }).catch(() => {});
+    })(),
+  );
+});
+
+async function installerWindows() {
+  const clients = await sw.clients.matchAll({ type: "window", includeUncontrolled: true });
+  return clients.filter((client) => new URL(client.url).searchParams.has("install"));
+}
+
 async function install() {
   const cache = await caches.open(CACHE);
   let done = 0;
@@ -29,6 +46,7 @@ async function install() {
   }
   try {
     await Promise.all(Array.from({ length: 6 }, download));
+    if (sw.registration.active && (await installerWindows()).length) await sw.skipWaiting();
   } catch (e) {
     next = FILES.length;
     await caches.delete(CACHE);
@@ -40,9 +58,13 @@ sw.addEventListener("install", (e) => e.waitUntil(install()));
 sw.addEventListener("activate", (e) =>
   e.waitUntil(
     (async () => {
-      for (const name of await caches.keys())
-        if (name.startsWith(prefix) && name !== CACHE) await caches.delete(name);
+      const older = (await caches.keys()).filter((name) => name.startsWith(prefix) && name !== CACHE);
+      for (const name of older) await caches.delete(name);
+      const updating = (await installerWindows()).filter((c) => c.frameType === "top-level");
       await sw.clients.claim();
+      // The first edition serves its cached menu while Chrome checks for updates.
+      // Refresh only installer tabs. Never navigate an open table.
+      if (older.length) for (const client of updating) void client.navigate(client.url).catch(() => {});
     })(),
   ),
 );
@@ -55,6 +77,18 @@ sw.addEventListener("fetch", (e) => {
         return new Response("Not in offline edition", { status: 404 });
       const response = await (await caches.open(CACHE)).match(path);
       return response ?? new Response("Offline file missing", { status: 503 });
+    })(),
+  );
+});
+
+sw.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const windows = await sw.clients.matchAll({ type: "window" });
+      const table = windows.find((client) => new URL(client.url).hash === "#play");
+      if (table) await table.focus();
+      else await sw.clients.openWindow("/#play");
     })(),
   );
 });

@@ -4,6 +4,15 @@ async function start() {
   const progress = document.querySelector("progress");
   if (!("serviceWorker" in navigator)) throw Error("Open this page in Chrome using HTTPS or localhost.");
   const sw = navigator.serviceWorker;
+  const installer = new URL(location.href).searchParams.get("install");
+  if (installer && sw.controller) {
+    const { client } = await fetch("/build.json").then((r) => r.json());
+    if (client !== installer) {
+      if (label) label.textContent = "Updating game files…";
+      await (await sw.ready).update();
+      return;
+    }
+  }
   if (!sw.controller) {
     await new Promise<void>((resolve, reject) => {
       const fail = () =>
@@ -34,6 +43,10 @@ async function start() {
   if (label) label.textContent = "Opening your table…";
   const main = "/main.js";
   await import(main);
+  if (installer) {
+    history.replaceState(null, "", "/");
+    sw.controller?.postMessage({ installed: installer });
+  }
 }
 start().catch((e) => {
   const label = document.getElementById("status");

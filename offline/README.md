@@ -11,6 +11,15 @@ Play one human against one to three bots on Android. The static release includes
 
 The installer forwards Android loopback port 47329 to a temporary server on the Mac. It serves only the game directory, never publishes the game, and removes its forwarding rule when it exits. With multiple attached devices you can run `ANDROID_SERIAL=your-device-id ./Install.command` from the extracted directory.
 
+## Update and enable turn alerts
+
+1. Close the game and old installer tabs. Use the same Android Chrome profile. Keep the app installed and its site data intact.
+2. Run the new installer with its matching ZIP. The previous menu may appear during the download. Wait for **Verified the installed version** on the Mac. Use the existing icon to reopen the game and select **Continue**. If disconnected before verification, reconnect and run the installer again.
+3. At the table tap the bell and allow notifications. If blocked, check Android app notification settings for Innovation Offline and Chrome’s site permissions for `http://127.0.0.1:47329`. Tap the ringing bell to mute.
+4. Switch away while the bots play. An alert returns you to the table. Android may freeze a background page. Closing or stopping the app pauses the bots. No online account or push service is involved.
+
+Android can refresh an installed WebAPK icon later than the game files. If the old border remains, keep the installer connected, open `about://webapks` in Chrome and request an update for Innovation Offline if offered. A shortcut created by Chrome can retain Chrome’s badge.
+
 ## Play and resume
 
 **Auto** selects v5 for a duel or v4 for three or four players. Base and expanded games use different weights. **Classic** uses the rule-based bot. Neural failures surface as errors. They never silently downgrade to Classic.
