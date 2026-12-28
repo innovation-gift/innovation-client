@@ -29,19 +29,30 @@ export type Turn = {
   selected?: string[];
   line?: string;
 };
-type Model = { name: string; session: Ort.InferenceSession; ort: Runtime; cards: CardTable };
+type Model = {
+  name: string;
+  session: Ort.InferenceSession;
+  ort: Runtime;
+  cards: CardTable;
+  probe: CoreNoOpDogmaProber;
+};
 let loaded: Model | undefined;
 const runtime = "/ort.wasm.min.mjs";
+export async function releaseModel() {
+  const previous = loaded;
+  loaded = undefined;
+  await previous?.session.release();
+}
+
 async function load(name: string): Promise<Model> {
   if (loaded?.name === name) return loaded;
   const ort: Runtime = await import(runtime);
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmPaths = new URL("/", location.href).href;
   const cards = loaded?.cards ?? new CardTable(await (await fetch("/features.json")).json());
-  await loaded?.session.release();
-  loaded = undefined;
+  await releaseModel();
   const session = await ort.InferenceSession.create(`/${name}.onnx`, { executionProviders: ["wasm"] });
-  loaded = { name, session, ort, cards };
+  loaded = { name, session, ort, cards, probe: new CoreNoOpDogmaProber(cards, engine) };
   return loaded;
 }
 
@@ -74,17 +85,23 @@ async function infer({ ort, session }: Model, e: EncodedDecision) {
       throw Error(`Invalid tensor ${key}`);
     tensors[key] = new ort.Tensor(data, [1, ...shape]);
   }
-  const output = await session.run(tensors);
-  const logits = output.logits?.data;
-  if (
-    !(logits instanceof Float32Array) ||
-    logits.length < c ||
-    !logits.subarray(0, c).every(Number.isFinite)
-  )
-    throw Error("Invalid neural scores");
-  let best = 0;
-  for (let i = 1; i < c; i++) if (logits[i] > logits[best]) best = i;
-  return best;
+  let output: Record<string, Ort.Tensor> = {};
+  try {
+    output = await session.run(tensors);
+    const logits = output.logits?.data;
+    if (
+      !(logits instanceof Float32Array) ||
+      logits.length < c ||
+      !logits.subarray(0, c).every(Number.isFinite)
+    )
+      throw Error("Invalid neural scores");
+    let best = 0;
+    for (let i = 1; i < c; i++) if (logits[i] > logits[best]) best = i;
+    return best;
+  } finally {
+    for (const input of Object.values(tensors)) input.dispose();
+    for (const tensor of Object.values(output)) tensor.dispose();
+  }
 }
 
 export async function neuralMove(
@@ -116,7 +133,7 @@ export async function neuralMove(
     if (decision.candidates.length <= 1) return 0;
     const model = await load(name);
     const profile = name.startsWith("v5") ? "v5" : "v4";
-    const probe = new CoreNoOpDogmaProber(model.cards, engine);
+    const probe = model.probe;
     const check = (a: Record<string, unknown>) =>
       profile === "v5"
         ? probe.probeDogma(rules, visible, a, seat)

@@ -1,7 +1,7 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import type { Catalog, Play } from "../src/model";
 import { current, deal, move, replay, type Save } from "./game";
-import { modelName } from "./neural";
+import { modelName, releaseModel } from "./neural";
 
 // The browser bundle aliases the two synchronous Bun.CryptoHasher calls to this implementation.
 class BrowserHasher {
@@ -75,6 +75,7 @@ async function handle(route: string, data: Record<string, unknown>) {
   const game = current(next, catalog);
   await write(loaded, next);
   loaded = next;
+  if (next.finishedAt || route === "new") await releaseModel().catch(() => {});
   return game;
 }
 let pending = Promise.resolve();

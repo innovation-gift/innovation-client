@@ -12,6 +12,7 @@ test("install once, relaunch offline, resume, play every bot and replay", async 
   });
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
+  await expect(page.locator("#install button")).toBeHidden();
   await expect(page).toHaveTitle("Innovation Offline");
   await expect(button("New Game")).toBeVisible({ timeout: 60000 });
   expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
@@ -25,6 +26,7 @@ test("install once, relaunch offline, resume, play every bot and replay", async 
   await button("Start game").click();
   const openers = page.locator(".opener");
   await expect(openers).toHaveCount(2);
+  await expect(page.locator(".turn-alert-toggle")).toHaveCount(0);
   const cards = await openers.allInnerTexts();
   await page.reload();
   await expect(openers).toHaveCount(2);
