@@ -4,6 +4,8 @@ import {
   type Action,
   type AdminTable,
   actingSeat,
+  type BotGeneration,
+  botGenerations,
   bonusPoints,
   type Catalog,
   type ChoiceOutcome,
@@ -62,6 +64,7 @@ type StoredStats = {
   scores?: Partial<Record<Seat, StoredSeatScore>>;
   finalized?: boolean;
   recorded?: boolean;
+  bot?: BotGeneration;
 };
 
 function emptyActionCounts(): SeatActionCounts {
@@ -283,6 +286,14 @@ export function selectedAutoplay(input: unknown, friends: number): boolean {
   if (input !== true) throw new Problem("Invalid game options.", 400);
   if (friends) throw new Problem("An all-bot game has no seats for friends.", 400);
   return true;
+}
+
+export function selectedBot(input: unknown): BotGeneration {
+  if (input === undefined || input === null) return "auto";
+  if (typeof input !== "string" || !(botGenerations as readonly string[]).includes(input)) {
+    throw new Problem("Choose a valid bot generation.", 400);
+  }
+  return input as BotGeneration;
 }
 
 /** Checks the rules a host changed. Missing keys keep the ruleset's defaults. */
@@ -753,6 +764,8 @@ export function matches(
     };
     const rules = parseRules(match.rules);
     if (Object.keys(rules).length) game.rules = rules;
+    const bot = parseStats(match.stats).bot;
+    if (bot && bot !== "auto") game.bot = bot;
     const lastChoice = lastChoices.get(match.matchId);
     if (lastChoice && lastChoice.moves === match.moves) game.lastChoice = lastChoice;
     const open = rows.filter((row) => row.kind === "human" && !row.owner && row.invite);
@@ -904,10 +917,12 @@ export function matches(
     host?: unknown,
     changes?: unknown,
     autoplay?: unknown,
+    botChoice?: unknown,
   ) {
     const seats = selectedSeats(count);
     const friends = selectedFriends(invited, seats.length);
     const watch = selectedAutoplay(autoplay, friends);
+    const bot = selectedBot(botChoice);
     const name = friends ? cleanName(host) : null;
     const enabled = selectExtensions(selection);
     const rules = selectedRules(changes);
@@ -928,6 +943,10 @@ export function matches(
       tokens[seat] = (
         await engine<{ token: string }>(`/${matchId}/join`, undefined, { joinCode: joinCodes[seat] })
       ).token;
+    const initialStats: StoredStats = {
+      actions: {},
+      ...(bot !== "auto" ? { bot } : {}),
+    };
     db.transaction(() => {
       leave(key);
       db.run(
@@ -937,7 +956,7 @@ export function matches(
           JSON.stringify(tokens),
           JSON.stringify(enabled),
           Date.now(),
-          JSON.stringify({ actions: {} }),
+          JSON.stringify(initialStats),
           JSON.stringify(rules),
         ],
       );
@@ -1301,6 +1320,7 @@ export function matches(
         ? await chooseBot(snapshot, catalog, {
             extensions: JSON.parse(match.extensions) as string[],
             matchId: match.matchId,
+            generation: parseStats(match.stats).bot ?? "auto",
           })
         : play;
       const { result, updated, summary } = await commit(match, seat, snapshot, index, selected);
@@ -1451,6 +1471,7 @@ export function matches(
             ? (JSON.parse(match.outcome) as Pick<AdminTable, "winners" | "reason">)
             : {};
           const rules = parseRules(match.rules);
+          const bot = parseStats(match.stats).bot;
           return {
             matchId: match.matchId,
             status: match.finishedAt ? "finished" : match.closed ? "closed" : "live",
@@ -1460,6 +1481,7 @@ export function matches(
             }),
             extensions: JSON.parse(match.extensions),
             ...(Object.keys(rules).length ? { rules } : {}),
+            ...(bot && bot !== "auto" ? { bot } : {}),
             moves: match.moves,
             startedAt: match.startedAt,
             lastMoveAt: match.lastMoveAt,
@@ -1493,6 +1515,7 @@ export function matches(
         const { index, selected } = await chooseBot(snapshot, catalog, {
           extensions: JSON.parse(match.extensions) as string[],
           matchId,
+          generation: parseStats(match.stats).bot ?? "auto",
         });
         await commit(match, seat, snapshot, index, selected);
       });

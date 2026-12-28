@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Cards, Library } from "./cards";
 import {
+  type BotGeneration,
   type Game,
   type GameRules,
   type Catalog,
@@ -248,6 +249,7 @@ function App() {
     name = "",
     rules: GameRules = {},
     autoplay = false,
+    bot: BotGeneration = "auto",
   ) {
     if (busy) return;
     working(true);
@@ -259,6 +261,7 @@ function App() {
           ...(friends ? { friends, name } : {}),
           ...(Object.keys(rules).length ? { rules } : {}),
           ...(autoplay ? { autoplay } : {}),
+          ...(bot !== "auto" ? { bot } : {}),
         }),
       );
       navigate(null);

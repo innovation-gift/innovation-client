@@ -1,6 +1,8 @@
 export const extensions = ["unseen", "echoes", "cities", "artifacts", "figures"] as const;
 export type Extension = (typeof extensions)[number];
 export type SetId = "base" | Extension;
+export const botGenerations = ["auto", "v5", "v4", "heuristic"] as const;
+export type BotGeneration = (typeof botGenerations)[number];
 export const decreeIds = [
   "figures-war",
   "figures-trade",
@@ -178,6 +180,8 @@ export type Game = Snapshot & {
   lastChoice?: ChoiceOutcome;
   /** Rules the host changed for this table. */
   rules?: GameRules;
+  /** Bot generation selected for this table ("auto" when omitted). */
+  bot?: BotGeneration;
   /**
    * The viewer watches without a seat. The view holds only public cards, and `view.viewer` is
    * the host's seat, which the table is laid out from.
@@ -199,6 +203,7 @@ export type AdminTable = {
   players: ({ seat: Seat } & Player)[];
   extensions: Extension[];
   rules?: GameRules;
+  bot?: BotGeneration;
   moves: number;
   startedAt: number;
   lastMoveAt: number | null;
