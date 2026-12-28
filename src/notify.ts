@@ -1,3 +1,4 @@
+import { offline } from "./local-play";
 import { request } from "./api";
 import type { Entry } from "./log";
 import type { Game } from "./model";
@@ -72,6 +73,7 @@ export function notificationsSupported(): boolean {
 
 export function pushSupported(): boolean {
   return (
+    !offline &&
     notificationsSupported() &&
     Boolean(window.isSecureContext) &&
     "serviceWorker" in navigator &&
@@ -195,6 +197,7 @@ export async function syncPushSubscription(): Promise<PushSyncStatus> {
 
 /** Unsubscribes this browser from Web Push and removes the endpoint on the server. */
 export async function unsubscribePush(): Promise<void> {
+  if (offline) return;
   let endpoint: string | undefined;
   if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
     try {
@@ -228,6 +231,23 @@ export async function clearServiceWorkerNotifications(tag?: string): Promise<voi
   }
 }
 
+async function showOfflineTurn(title: string, body: string, tag: string) {
+  try {
+    const registration = await navigator.serviceWorker.getRegistration("/");
+    // Android can report focus loss before visibilitychange during the Home animation.
+    const inFront = () => !document.hidden && document.hasFocus();
+    if (!registration || inFront() || !turnAlertsEnabled()) return;
+    await registration.showNotification(`${title} — Innovation`, {
+      body,
+      tag,
+      icon: "/icon-192.png",
+    });
+    if (inFront() || !turnAlertsEnabled()) await clearServiceWorkerNotifications(tag);
+  } catch {
+    // Android can revoke permission while a bot is playing. Keep the in-app alert.
+  }
+}
+
 /** Shows an OS/browser notification when the tab is hidden or unfocused and permission is granted. */
 export function sendDesktopTurnNotification(
   title: string,
@@ -239,6 +259,10 @@ export function sendDesktopTurnNotification(
   if (!document.hidden && document.hasFocus()) return null;
   const onClick = typeof options === "function" ? options : options?.onClick;
   const tag = typeof options === "function" ? "innovation-turn" : (options?.tag ?? "innovation-turn");
+  if (offline) {
+    void showOfflineTurn(title, body, tag);
+    return null;
+  }
   try {
     const notice = new Notification(`${title} — Innovation`, {
       body,

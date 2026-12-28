@@ -21,6 +21,7 @@ import {
   turnNoticeContent,
   unsubscribePush,
 } from "./notify";
+import { offline } from "./local-play";
 import { cue } from "./sound";
 
 export function useTurnNotifications(game: Game, entries: Entry[], replay: boolean) {
@@ -75,6 +76,7 @@ export function useTurnNotifications(game: Game, entries: Entry[], replay: boole
 
   useEffect(() => {
     const clearDesktop = () => {
+      if (offline && !document.hidden) setPermission(notificationPermission());
       if (!document.hidden && document.hasFocus()) {
         desktopNotice.current?.close();
         desktopNotice.current = null;
@@ -127,6 +129,23 @@ export function useTurnNotifications(game: Game, entries: Entry[], replay: boole
   const toggleAlerts = useCallback(async () => {
     const currentPerm = notificationPermission();
     setPermission(currentPerm);
+
+    if (offline && (!alertsOn || currentPerm === "default")) {
+      const result = await requestDesktopPermission();
+      setPermission(result);
+      setTurnAlertsEnabled(true);
+      setAlertsOn(true);
+      const title = result === "granted" ? "Background turn alerts on" : "In-app alerts only";
+      const body =
+        result === "granted"
+          ? "Keep the game running in the background. Closing it pauses the bots."
+          : result === "denied"
+            ? "Allow notifications for Innovation Offline in Android and Chrome settings."
+            : "Background alerts need notification permission.";
+      setToast({ id: nextId.current++, kind: "info", title, body });
+      announce(`${title}. ${body}`);
+      return;
+    }
 
     if (!alertsOn) {
       setTurnAlertsEnabled(true);
@@ -219,26 +238,36 @@ export function TurnAlertToggle({
   const pushReady = alertsOn && pushActive && permission === "granted";
   const desktopReady = alertsOn && permission === "granted";
   const needsDesktopGrant = alertsOn && permission === "default";
-  const label = !alertsOn
-    ? "Turn notifications muted"
-    : pushReady
-      ? "Turn notifications on (push and in-app)"
-      : desktopReady
-        ? "Turn notifications on (desktop and in-app)"
-        : needsDesktopGrant
-          ? "Enable push and desktop turn notifications"
-          : "Turn notifications on (in-app)";
-  const title = !alertsOn
-    ? "Turn notifications off — click to enable"
-    : pushReady
-      ? "Push & in-app turn notifications on (works when tab is closed) — click to mute"
-      : desktopReady
-        ? "Turn notifications on (desktop & in-app) — click to mute"
-        : needsDesktopGrant
-          ? "In-app turn alerts on — click to enable push & desktop notifications"
-          : permission === "denied"
-            ? "In-app turn alerts on (push/desktop blocked by browser) — click to mute"
-            : "In-app turn alerts on — click to mute";
+  const label =
+    offline && needsDesktopGrant
+      ? "Enable background turn alerts"
+      : offline && desktopReady
+        ? "Background turn alerts on"
+        : !alertsOn
+          ? "Turn notifications muted"
+          : pushReady
+            ? "Turn notifications on (push and in-app)"
+            : desktopReady
+              ? "Turn notifications on (desktop and in-app)"
+              : needsDesktopGrant
+                ? "Enable push and desktop turn notifications"
+                : "Turn notifications on (in-app)";
+  const title =
+    offline && needsDesktopGrant
+      ? "Get alerts while bots play in the background"
+      : offline && desktopReady
+        ? "Background turn alerts on — tap to mute"
+        : !alertsOn
+          ? "Turn notifications off — click to enable"
+          : pushReady
+            ? "Push & in-app turn notifications on (works when tab is closed) — click to mute"
+            : desktopReady
+              ? "Turn notifications on (desktop & in-app) — click to mute"
+              : needsDesktopGrant
+                ? "In-app turn alerts on — click to enable push & desktop notifications"
+                : permission === "denied"
+                  ? "In-app turn alerts on (push/desktop blocked by browser) — click to mute"
+                  : "In-app turn alerts on — click to mute";
 
   return (
     <button

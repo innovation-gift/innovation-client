@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111623">
+  <title>Innovation Offline</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/main.css">
+  <style>
+    #install{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;color:#ffebc1;background:linear-gradient(#0b11245e,#0b1124ef 65%),url(/art/wonder.webp) center/cover}
+    #install img{width:88px;border-radius:22px;border:1px solid #d5ab62;box-shadow:0 6px 24px #100f19ab}
+    #install h1{font:600 clamp(28px,6vw,46px) Cinzel,serif;margin:26px 0 8px;letter-spacing:.045em}
+    #install progress{width:min(300px,78vw);height:7px;accent-color:#e7ad55;margin:22px 0 10px}
+    #install small{max-width:34ch;color:#ebdfcf;line-height:1.55}
+    #install button[hidden]{display:none}
+    #install button{margin:12px;padding:12px 30px}
+  </style>
+  <script type="module" src="/boot.js"></script>
+</head>
+<body><div id="root"><section id="install">
+ <img src="/icon-192.png" alt="">
+ <h1>Innovation Offline</h1>
+ <div role="status" id="status">Preparing your table…</div>
+ <progress max="100"></progress>
+ <small>Keep this page open until the main menu appears. All cards and bots will be saved on this device.</small>
+ <button type="button" class="gold" hidden>Retry</button>
+</section></div></body>
+</html>

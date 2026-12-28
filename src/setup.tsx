@@ -15,6 +15,7 @@ import {
   type Game,
   type GameRules,
 } from "./model";
+import { offline } from "./local-play";
 import { Modal } from "./ui";
 import "./setup.css";
 
@@ -144,25 +145,27 @@ export function NewGame({
                   .join(" · ")}
               </small>
             </div>
-            <div className="player-count">
-              <strong>Humans</strong>
-              <fieldset className="seat-picker" aria-label="Human players">
-                {[0, 1, 2, 3, 4].slice(0, players + 1).map((n) => (
-                  <button
-                    type="button"
-                    aria-label={
-                      n === 0 ? "No humans, bots only" : `${n} ${n === 1 ? "human" : "humans"}`
-                    }
-                    aria-pressed={humans === n}
-                    key={n}
-                    disabled={busy}
-                    onClick={() => setHumans(n)}
-                  >
-                    {n}
-                  </button>
-                ))}
-              </fieldset>
-            </div>
+            {!offline && (
+              <div className="player-count">
+                <strong>Humans</strong>
+                <fieldset className="seat-picker" aria-label="Human players">
+                  {[0, 1, 2, 3, 4].slice(0, players + 1).map((n) => (
+                    <button
+                      type="button"
+                      aria-label={
+                        n === 0 ? "No humans, bots only" : `${n} ${n === 1 ? "human" : "humans"}`
+                      }
+                      aria-pressed={humans === n}
+                      key={n}
+                      disabled={busy}
+                      onClick={() => setHumans(n)}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </fieldset>
+              </div>
+            )}
             {watch && (
               <p className="invite-note">
                 No humans: bots play every seat and you watch from yours. Pause or speed them up from the

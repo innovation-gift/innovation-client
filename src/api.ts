@@ -1,3 +1,4 @@
+import { offline, localRequest } from "./local-play";
 /** A request the server answered with an error, with its message for the player. */
 export class Failure extends Error {
   constructor(
@@ -9,6 +10,7 @@ export class Failure extends Error {
 }
 /** Calls this table's server: a GET, or a POST when there is data to send. */
 export async function request<T>(route: string, data?: unknown): Promise<T> {
+  if (offline) return localRequest<T>(route, data);
   const response = await fetch(
     `/api/${route}`,
     data

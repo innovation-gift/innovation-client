@@ -4,6 +4,10 @@ A local-first web client for **Innovation Ultimate** built with React, TypeScrip
 
 ![Live 3-player desktop match with all five expansions, clickable game log, and card family badges](docs/screenshots/table-desktop.webp)
 
+## Standalone Android edition
+
+[Innovation Offline](offline/README.md) runs one human against one to three local bots. It has a separate static build, cached models and artwork, and an on-device save. The multiplayer setup below stays independent.
+
 ## Features
 
 - **2–4 player solo & multiplayer tables:** Play against up to three heuristic bots (`Atlas`, `Sage`, `Iris`), invite friends with single-use join links, or combine both. Tables sync in real time via Server-Sent Events (SSE) while enforcing strict per-seat hidden-information projections.
